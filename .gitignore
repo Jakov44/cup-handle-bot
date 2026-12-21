@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.pytest_cache/
+# raw price cache is rebuilt from Yahoo; not committed
+data/prices/
+# local spec documents
+*.pdf
