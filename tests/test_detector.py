@@ -2,6 +2,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from dataclasses import replace
+
+from cuphandle.config import DETECTOR
 from cuphandle.detector import Analyzer, Bars, find_pattern
 
 
@@ -112,3 +115,30 @@ def test_causal_no_lookahead():
     future = pd.concat([df] + [extra.set_axis([df.index[-1] + pd.offsets.BDay(i)]) for i in range(1, 30)])
     p2 = find_pattern(Bars.from_df(future), t - 1)
     assert p1 == p2
+
+
+def test_rejects_staircase_right_rim_far_above_left():
+    """Right rim more than 5% above the left rim is a staircase, not a cup."""
+    df, t = make_series()
+    pat = find_pattern(Bars.from_df(df), t - 1)
+    n = len(df)
+    # lift the right side of the cup (and the handle) by 15%
+    ramp = np.concatenate([np.ones(pat.bottom),
+                           np.linspace(1, 1.15, pat.right_rim - pat.bottom),
+                           np.full(n - pat.right_rim, 1.15)])
+    df2 = df.copy()
+    for col in ("Open", "High", "Low", "Close"):
+        df2[col] = df2[col] * ramp
+    assert find_pattern(Bars.from_df(df2), t - 1) is None
+    # ...and it is exactly the right_rim_max rule that rejects it
+    assert find_pattern(Bars.from_df(df2), t - 1, replace(DETECTOR, right_rim_max=9)) is not None
+
+
+def test_spike_low_does_not_set_cup_bottom():
+    df, t = make_series()
+    pat = find_pattern(Bars.from_df(df), t - 1)
+    df2 = df.copy()
+    df2.iloc[pat.bottom, df2.columns.get_loc("Low")] *= 0.80   # one-day spike low
+    pat2 = find_pattern(Bars.from_df(df2), t - 1)
+    assert pat2 is not None
+    assert pat2.bottom_price == pytest.approx(pat.bottom_price)

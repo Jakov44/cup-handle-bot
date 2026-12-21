@@ -16,7 +16,10 @@ from pathlib import Path
 
 import pandas as pd
 
+from dataclasses import fields, replace
+
 from .charts import plot_pattern
+from .config import DETECTOR
 from .data import load_cached, update_prices
 from .detector import Analyzer, Bars
 from .filters import passes_liquidity
@@ -31,6 +34,18 @@ def _tickers(args) -> list[str]:
         return [t.strip().upper() for t in args.tickers.split(",")]
     tickers = load_universe()["ticker"].tolist()
     return tickers[: args.limit] if args.limit else tickers
+
+
+def _params(args):
+    """Detector parameters with --set overrides, e.g. --set u_min_frac=0.1"""
+    over = {}
+    types = {f.name: type(getattr(DETECTOR, f.name)) for f in fields(DETECTOR)}
+    for item in args.set or []:
+        k, v = item.split("=", 1)
+        if k not in types:
+            raise SystemExit(f"unknown detector parameter: {k}")
+        over[k] = tuple(float(x) for x in v.split(",")) if types[k] is tuple else types[k](v)
+    return replace(DETECTOR, **over)
 
 
 def _load(tickers: list[str], update: bool) -> dict[str, pd.DataFrame]:
@@ -56,12 +71,13 @@ def cmd_update(args):
 
 
 def cmd_review(args):
+    dp = _params(args)
     data = _load(_tickers(args), update=not args.no_update)
     found = []
     for i, (t, df) in enumerate(data.items(), 1):
         bars = Bars.from_df(df)
         start = max(0, len(bars) - int(args.years * 252))
-        for s in Analyzer(bars).all_signals(start):
+        for s in Analyzer(bars, dp).all_signals(start):
             if passes_liquidity(bars, s.t):
                 found.append((t, bars, s))
         if i % 100 == 0:
@@ -100,7 +116,7 @@ def cmd_scan(args):
         last_dates.append(bars.dates[i])
         if not passes_liquidity(bars, i):
             continue
-        an = Analyzer(bars)
+        an = Analyzer(bars, _params(args))
         s = an.signal_at(i)
         if s is not None:
             signals.append({"ticker": t, "sector": sectors.get(t), **s.to_dict(bars)})
@@ -129,6 +145,8 @@ def main():
     def common(p):
         p.add_argument("--tickers", help="comma-separated list instead of the universe")
         p.add_argument("--limit", type=int, help="only the first N universe tickers")
+        p.add_argument("--set", action="append", metavar="PARAM=VALUE",
+                       help="override a detector parameter from config.py (repeatable)")
 
     sub.add_parser("universe").set_defaults(fn=cmd_universe)
     p = sub.add_parser("update"); common(p); p.set_defaults(fn=cmd_update)

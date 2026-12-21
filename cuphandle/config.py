@@ -20,6 +20,8 @@ class DetectorParams:
     u_band: float = 0.20                # "lower 20% of the depth" ...
     u_min_frac: float = 0.25            # ... must hold >= 25% of cup closes
     right_rim_min: float = 0.90         # handle top >= 90% of left rim
+    right_rim_max: float = 1.05         # NOT in the spec: rims "near the same level" (Bulkowski);
+                                        # without it, staircases with a much higher right side pass
     handle_min_bars: int = 5
     handle_max_bars: int = 20
     handle_depth_max: float = 0.12      # <= 12% from handle top

@@ -15,6 +15,12 @@ F0 visual review):
     (the outer cup), so nested cups are ignored as v1 requires.
   * "Handle in the upper half of the cup" = handle low above the midpoint
     between the cup bottom and the left rim.
+  * The cup bottom (and so the cup depth and the U-shape band) uses the
+    lowest *close*, so a single-day spike low does not define the cup.
+    Rims and the handle use highs and lows.
+  * The right rim may be at most 5% above the left rim (`right_rim_max`).
+    This rule is not in the spec; it was added after the F0 review showed
+    staircases passing as cups.
 """
 from __future__ import annotations
 
@@ -120,8 +126,8 @@ def find_pattern(bars: Bars, e: int, p: DetectorParams = DETECTOR) -> Pattern | 
             continue                                  # not a local high
         if best is not None and hl <= best.left_rim_price:
             continue                                  # an outer, higher rim already found
-        b = l + int(np.argmin(lo[l:r + 1]))
-        low_b = lo[b]
+        b = l + int(np.argmin(c[l:r + 1]))
+        low_b = c[b]                                  # lowest close, not a spike low
         if h[l + 1:b + 1].max(initial=-np.inf) > hl:
             continue                                  # something above the left rim
         depth_abs = hl - low_b
@@ -132,7 +138,7 @@ def find_pattern(bars: Bars, e: int, p: DetectorParams = DETECTOR) -> Pattern | 
         bottom_pos = (b - l) / cup_bars
         if not (p.bottom_zone[0] <= bottom_pos <= p.bottom_zone[1]):
             continue
-        if pivot < p.right_rim_min * hl:
+        if not (p.right_rim_min * hl <= pivot <= p.right_rim_max * hl):
             continue
         # pivot must be the highest high since the bottom (plateau tolerance)
         if b < r and h[b:r].max() > pivot * (1 + p.pivot_tolerance):
