@@ -5,6 +5,20 @@ following "Cup & Handle bot - Specifikacija v1 (daily, IBKR)". This repo is
 the simulation version: Yahoo Finance data, simulated fills, run by
 GitHub Actions once a day after the US close.
 
+## Dashboard
+
+**https://jakov44.github.io/cup-handle-bot/** (GitHub Pages, from the `docs/`
+folder of `main`). The daily job rewrites `docs/data/` after each run:
+
+- account value against SPY (or alone), drawdown
+- open positions, orders for the next open, the risk limits in use
+- the latest scan: regime, signals with each filter's verdict, watchlist with charts
+- trade results in R, return by year, the spec's section 10 pass criteria
+- closed trades and the event log
+
+The account selector switches between the live simulation and two historical
+replays (rebuilt on Mondays): the spec's values, and the U-shape rule switched off.
+
 ## Status: simulation running (phase F2/F3 on Yahoo data)
 
 | Piece | File | Spec section |
@@ -22,6 +36,7 @@ GitHub Actions once a day after the US close.
 | Simulated portfolio: fills, stops, T1, trailing, time stop, limits | `cuphandle/portfolio.py` | 5-8, 10 |
 | Live daily step and historical replay | `cuphandle/runner.py` | 10, 11 |
 | Performance report | `cuphandle/stats.py` | 10 |
+| Dashboard data export; the page itself | `cuphandle/dashboard.py`, `docs/index.html` | - |
 | Daily run on GitHub Actions (22:30 UTC, Mon-Fri) | `.github/workflows/daily-scan.yml` | 11 |
 
 Each scan writes `output/scan_<date>.json` and `output/latest.json`: the
@@ -39,7 +54,7 @@ is missed, the next one replays the missed days for exits (no new orders).
 A drawdown of 12% or 6 losing trades in a row halts new entries until
 someone reviews the system and runs `python -m cuphandle unhalt`.
 
-Not built yet: dashboard, alerts.
+Not built yet: alerts (Telegram or e-mail).
 
 ## Usage
 
@@ -54,6 +69,7 @@ python -m cuphandle scan --set u_min_frac=0  # override any detector parameter
 python -m cuphandle daily                    # update + scan + one simulated day
 python -m cuphandle replay --start 2012-01-01  # history through the same engine -> output/replay/
 python -m cuphandle unhalt                   # clear a halt after a manual review
+python -m cuphandle dashboard                # rebuild docs/data from the saved state
 python -m pytest                             # tests on synthetic patterns
 ```
 

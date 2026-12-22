@@ -7,6 +7,7 @@
   python -m cuphandle daily               update + scan + one simulated trading day
   python -m cuphandle replay --start ...  historical simulation with the same engine
   python -m cuphandle unhalt              clear a drawdown / losing-streak halt after review
+  python -m cuphandle dashboard           rebuild the dashboard data in docs/
 """
 from __future__ import annotations
 
@@ -159,6 +160,17 @@ def cmd_daily(args):
     if state.halted:
         print(f"  HALTED: {state.halted}")
     print(format_report(report(state.to_dict(), data["SPY"]["Close"])))
+    from .dashboard import write_site
+    write_site(data, scan, dp=_params(args))
+    print("dashboard data written to docs/")
+
+
+def cmd_dashboard(args):
+    from .dashboard import write_site
+    data = _load(_tickers(args) + ["SPY"], update=False)
+    latest = Path("output/latest.json")
+    scan = json.loads(latest.read_text()) if latest.exists() else None
+    print("accounts:", ", ".join(write_site(data, scan, dp=_params(args))))
 
 
 def cmd_replay(args):
@@ -227,6 +239,8 @@ def main():
     p.add_argument("--out", default="output/replay")
     p.set_defaults(fn=cmd_replay)
     sub.add_parser("unhalt").set_defaults(fn=cmd_unhalt)
+    p = sub.add_parser("dashboard"); common(p)
+    p.set_defaults(fn=cmd_dashboard)
 
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")

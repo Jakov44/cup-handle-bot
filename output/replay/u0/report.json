@@ -1,0 +1,151 @@
+{
+ "start_capital": 30000.0,
+ "trades": 195,
+ "halts": [
+  {
+   "date": "2013-10-08",
+   "kind": "halt",
+   "ticker": null,
+   "text": "6 losing trades in a row: manual review"
+  },
+  {
+   "date": "2014-07-18",
+   "kind": "halt",
+   "ticker": null,
+   "text": "6 losing trades in a row: manual review"
+  },
+  {
+   "date": "2019-03-18",
+   "kind": "halt",
+   "ticker": null,
+   "text": "6 losing trades in a row: manual review"
+  },
+  {
+   "date": "2019-05-24",
+   "kind": "halt",
+   "ticker": null,
+   "text": "6 losing trades in a row: manual review"
+  },
+  {
+   "date": "2021-08-19",
+   "kind": "halt",
+   "ticker": null,
+   "text": "6 losing trades in a row: manual review"
+  },
+  {
+   "date": "2023-08-04",
+   "kind": "halt",
+   "ticker": null,
+   "text": "6 losing trades in a row: manual review"
+  },
+  {
+   "date": "2024-08-05",
+   "kind": "halt",
+   "ticker": null,
+   "text": "6 losing trades in a row: manual review"
+  },
+  {
+   "date": "2025-03-07",
+   "kind": "halt",
+   "ticker": null,
+   "text": "6 losing trades in a row: manual review"
+  },
+  {
+   "date": "2025-09-09",
+   "kind": "halt",
+   "ticker": null,
+   "text": "6 losing trades in a row: manual review"
+  }
+ ],
+ "first_day": "2012-01-03",
+ "last_day": "2026-12-21",
+ "equity": 29976.78,
+ "total_return": -0.0007740000000000524,
+ "cagr": -5.173904984279165e-05,
+ "max_drawdown": -0.1414031243596523,
+ "max_drawdown_days": 2967,
+ "avg_drawdown": -0.07447680286203728,
+ "current_drawdown": -0.034229575208671426,
+ "sharpe": 0.013034924096104067,
+ "sortino": 0.01413997765658307,
+ "avg_exposure": 0.09826708922783131,
+ "benchmark_return": 6.426907164187198,
+ "win_rate": 0.3333333333333333,
+ "avg_win": 0.12449917975840517,
+ "avg_loss": -0.06134201813654524,
+ "expectancy_r": -0.0245170032264623,
+ "profit_factor": 0.9984105418996365,
+ "worst_trade_r": -1.840262379610673,
+ "best_trade_r": 16.148687009132598,
+ "avg_bars_held": 33.784615384615385,
+ "exit_reasons": {
+  "stop": 90,
+  "trailing stop": 48,
+  "time stop": 36,
+  "stop (gap)": 14,
+  "trailing stop (gap)": 7
+ },
+ "years": {
+  "2012": {
+   "return": 0.007108333333333272,
+   "trades": 7
+  },
+  "2013": {
+   "return": -0.030301275102810887,
+   "trades": 14
+  },
+  "2014": {
+   "return": -0.04989529912706603,
+   "trades": 18
+  },
+  "2015": {
+   "return": 0.0007511874041929989,
+   "trades": 8
+  },
+  "2016": {
+   "return": 0.00840404008494855,
+   "trades": 6
+  },
+  "2017": {
+   "return": 0.01342745617360741,
+   "trades": 11
+  },
+  "2018": {
+   "return": -0.012267749139915685,
+   "trades": 3
+  },
+  "2019": {
+   "return": -0.00428039503679023,
+   "trades": 16
+  },
+  "2020": {
+   "return": 0.011115936759559686,
+   "trades": 12
+  },
+  "2021": {
+   "return": -0.034423804926709045,
+   "trades": 14
+  },
+  "2022": {
+   "return": -0.00870524641451853,
+   "trades": 5
+  },
+  "2023": {
+   "return": 0.029423248385077816,
+   "trades": 20
+  },
+  "2024": {
+   "return": 0.08260460727661334,
+   "trades": 27
+  },
+  "2025": {
+   "return": -0.0075847409780325226,
+   "trades": 19
+  },
+  "2026": {
+   "return": 0.00023490360610400884,
+   "trades": 15
+  }
+ },
+ "positive_years": 0.5333333333333333
+}

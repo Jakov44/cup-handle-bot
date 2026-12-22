@@ -1,0 +1,102 @@
+{
+ "start_capital": 30000.0,
+ "trades": 29,
+ "halts": [
+  {
+   "date": "2019-07-09",
+   "kind": "halt",
+   "ticker": null,
+   "text": "6 losing trades in a row: manual review"
+  }
+ ],
+ "first_day": "2012-01-03",
+ "last_day": "2026-12-21",
+ "equity": 30466.79,
+ "total_return": 0.015559666666666638,
+ "cagr": 0.0010322571640100087,
+ "max_drawdown": -0.041592395701935514,
+ "max_drawdown_days": 3329,
+ "avg_drawdown": -0.022482670668483383,
+ "current_drawdown": -0.006672654863073002,
+ "sharpe": 0.11311959090814354,
+ "sortino": 0.06718929434417514,
+ "avg_exposure": 0.015710361082886478,
+ "benchmark_return": 6.426907164187198,
+ "win_rate": 0.3793103448275862,
+ "avg_win": 0.11762394557950763,
+ "avg_loss": -0.05240882785647247,
+ "expectancy_r": 0.09932723165357148,
+ "profit_factor": 1.2328961286719262,
+ "worst_trade_r": -1.2658513137806,
+ "best_trade_r": 3.774875006819226,
+ "avg_bars_held": 36.310344827586206,
+ "exit_reasons": {
+  "stop": 13,
+  "trailing stop": 9,
+  "time stop": 5,
+  "stop (gap)": 2
+ },
+ "years": {
+  "2012": {
+   "return": 0.013130666666666624,
+   "trades": 2
+  },
+  "2013": {
+   "return": -0.015904825701982483,
+   "trades": 4
+  },
+  "2014": {
+   "return": -0.006818339105551852,
+   "trades": 2
+  },
+  "2015": {
+   "return": 0.0,
+   "trades": 0
+  },
+  "2016": {
+   "return": 0.0,
+   "trades": 0
+  },
+  "2017": {
+   "return": -0.005258432730537388,
+   "trades": 1
+  },
+  "2018": {
+   "return": 0.0,
+   "trades": 0
+  },
+  "2019": {
+   "return": -0.007459469190899903,
+   "trades": 3
+  },
+  "2020": {
+   "return": 0.015698639580796758,
+   "trades": 3
+  },
+  "2021": {
+   "return": 0.001762314466050574,
+   "trades": 2
+  },
+  "2022": {
+   "return": 0.0,
+   "trades": 0
+  },
+  "2023": {
+   "return": 0.009047052109934617,
+   "trades": 4
+  },
+  "2024": {
+   "return": -0.00722515231034182,
+   "trades": 3
+  },
+  "2025": {
+   "return": 0.019159205346394037,
+   "trades": 0
+  },
+  "2026": {
+   "return": -4.1682995241543175e-05,
+   "trades": 5
+  }
+ },
+ "positive_years": 0.3333333333333333
+}

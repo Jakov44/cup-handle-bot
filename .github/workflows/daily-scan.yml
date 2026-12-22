@@ -46,9 +46,19 @@ jobs:
             python -m cuphandle universe
           fi
 
-      # update prices, scan, then one simulated trading day (output/portfolio.json)
-      - name: Scan and simulate
+      # update prices, scan, one simulated trading day (output/portfolio.json),
+      # then the dashboard data in docs/
+      - name: Scan, simulate, update dashboard
         run: python -m cuphandle daily
+
+      # the two historical replays on the dashboard: rebuilt on Mondays or when missing
+      - name: Weekly replays
+        run: |
+          if [ "$(date -u +%u)" = "1" ] || [ ! -f output/replay/spec/portfolio.json ]; then
+            python -m cuphandle replay --start 2012-01-01 --out output/replay/spec
+            python -m cuphandle replay --start 2012-01-01 --set u_min_frac=0 --out output/replay/u0
+            python -m cuphandle dashboard
+          fi
 
       - name: Save price cache
         if: always()
@@ -61,7 +71,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add output data/universe.csv
+          git add output docs data/universe.csv
           if [ -f data/fundamentals.json ]; then git add data/fundamentals.json; fi
           if git diff --cached --quiet; then
             echo "nothing to commit"
