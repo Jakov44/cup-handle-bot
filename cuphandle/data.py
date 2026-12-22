@@ -81,11 +81,15 @@ def update_prices(tickers: list[str], years: int = 16, batch: int = 100,
     if fresh:
         log.info("full download for %d tickers", len(fresh))
         run(fresh, period=f"{years}y")
-    # group incremental updates by start date
-    starts = sorted(stale)
-    if starts:
-        start = min(starts)
-        group = [t for s in starts for t in stale[s]]
+    # incremental updates, grouped by week of the start date, so one ticker
+    # whose data stopped long ago (delisted, acquired) does not force every
+    # ticker to re-download months of history
+    groups: dict[pd.Timestamp, list[str]] = {}
+    for s, ts in stale.items():
+        week = (s - pd.Timedelta(days=s.weekday())).normalize()
+        groups.setdefault(week, []).extend(ts)
+    for start in sorted(groups):
+        group = groups[start]
         log.info("incremental update for %d tickers from %s", len(group), start.date())
         run(group, start=start.strftime("%Y-%m-%d"))
     return result

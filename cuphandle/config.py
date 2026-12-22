@@ -56,3 +56,44 @@ class UniverseParams:
 DETECTOR = DetectorParams()
 SIGNAL = SignalParams()
 UNIVERSE = UniverseParams()
+
+
+@dataclass(frozen=True)
+class ScanParams:
+    # --- Section 2: market regime (SPY daily close) ---
+    regime_ticker: str = "SPY"
+    regime_fast: int = 50
+    regime_slow: int = 200
+    breadth_min: float = 0.40           # "to test": reported, not yet a gate
+    breadth_gate: bool = False
+    # --- Section 3: remaining quality filters ---
+    rs_lookback: int = 252              # 12-month return
+    rs_min: float = 70                  # percentile within the universe
+    min_market_cap: float = 1e9
+    # --- Section 9: earnings ---
+    earnings_block_days: int = 10       # no entry if earnings within the next 10 trading days
+    # --- Data check (section 8 kill-switch) ---
+    min_fresh_fraction: float = 0.95    # share of tickers that must have today's bar
+
+
+@dataclass(frozen=True)
+class RiskParams:
+    # --- Section 7: position sizing ---
+    capital: float = 30_000.0           # simulation account (USD)
+    risk_on: float = 0.005              # 0.5% per trade
+    risk_caution: float = 0.0025        # 0.25% in the caution regime
+    max_position_frac: float = 0.20
+    max_adv_frac: float = 0.01          # <= 1% of 20-day average volume
+    adv_bars: int = 20
+    # --- Section 6: initial stop ---
+    stop_atr_mult: float = 0.25         # handle low - 0.25 x ATR(14)
+    max_stop_dist: float = 0.08         # but never more than 8% below entry
+    min_stop_dist: float = 0.035        # if closer than 3.5%, stop = entry x 0.965
+    # --- Section 8: portfolio limits used by the scanner ---
+    max_new_per_day: int = 2
+    max_positions: int = 6
+    caution_max_positions: int = 3
+
+
+SCAN = ScanParams()
+RISK = RiskParams()

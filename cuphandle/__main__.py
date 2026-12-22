@@ -11,17 +11,16 @@ import argparse
 import json
 import logging
 import random
-from datetime import datetime, timezone
 from pathlib import Path
 
-import pandas as pd
-
 from dataclasses import fields, replace
+
+import pandas as pd
 
 from .charts import plot_pattern
 from .config import DETECTOR
 from .data import load_cached, update_prices
-from .detector import Analyzer, Bars
+from .detector import Analyzer, Bars, find_pattern
 from .filters import passes_liquidity
 from .review import write_review
 from .universe import load_universe
@@ -101,41 +100,33 @@ def cmd_review(args):
 
 
 def cmd_scan(args):
-    sectors = {}
-    if not args.tickers or Path("data/universe.csv").exists():
-        universe = load_universe()
-        sectors = dict(zip(universe["ticker"], universe["sector"]))
-    data = _load(_tickers(args), update=not args.no_update)
-    signals, watch = [], []
-    last_dates = []
-    for t, df in data.items():
-        bars = Bars.from_df(df)
-        if len(bars) < 2:
-            continue
-        i = len(bars) - 1
-        last_dates.append(bars.dates[i])
-        if not passes_liquidity(bars, i):
-            continue
-        an = Analyzer(bars, _params(args))
-        s = an.signal_at(i)
-        if s is not None:
-            signals.append({"ticker": t, "sector": sectors.get(t), **s.to_dict(bars)})
-            continue
-        p = an.forming_at(i)
-        if p is not None:
-            watch.append({"ticker": t, "sector": sectors.get(t),
-                          "close": float(bars.close[i]),
-                          "to_pivot": float(p.pivot / bars.close[i] - 1),
-                          "pattern": p.to_dict(bars)})
-    asof = str(pd.Timestamp(max(last_dates)).date()) if last_dates else None
-    watch.sort(key=lambda w: w["to_pivot"])
-    out = {"asof": asof, "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-           "signals": signals, "watchlist": watch}
+    from . import fundamentals
+    from .config import SCAN
+    from .scanner import run_scan, summary
+
+    universe = load_universe() if (not args.tickers or Path("data/universe.csv").exists()) else None
+    sectors = dict(zip(universe["ticker"], universe["sector"])) if universe is not None else {}
+    tickers = _tickers(args)
+    if SCAN.regime_ticker not in tickers:
+        tickers.append(SCAN.regime_ticker)
+    data = _load(tickers, update=not args.no_update)
+    scan = run_scan(data, sectors, asof=args.asof, dp=_params(args),
+                    fundamentals=None if args.no_fundamentals else fundamentals.get)
+
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"scan_{asof}.json"
-    path.write_text(json.dumps(out, indent=1))
-    print(f"{asof}: {len(signals)} signals, {len(watch)} forming handles -> {path}")
+    for x in scan["signals"]:
+        bars = Bars.from_df(data[x["ticker"]][data[x["ticker"]].index <= pd.Timestamp(scan["asof"])])
+        rel = f"charts/{x['ticker']}_{scan['asof']}.png"
+        pat = find_pattern(bars, x["t"] - 1, _params(args))
+        plot_pattern(bars, pat, out_dir / rel, breakout=x["t"], after=0,
+                     title=f"{x['ticker']}  signal {scan['asof']}  pivot {pat.pivot:.2f}")
+        x["chart"] = rel
+    text = json.dumps(scan, indent=1, default=float)
+    (out_dir / f"scan_{scan['asof']}.json").write_text(text)
+    if not args.asof:
+        (out_dir / "latest.json").write_text(text)
+    print(summary(scan))
 
 
 def main():
@@ -160,6 +151,8 @@ def main():
     p.set_defaults(fn=cmd_review)
     p = sub.add_parser("scan"); common(p)
     p.add_argument("--out", default="output")
+    p.add_argument("--asof", help="scan as of a past date (YYYY-MM-DD)")
+    p.add_argument("--no-fundamentals", action="store_true", help="skip market cap / earnings lookups")
     p.add_argument("--no-update", action="store_true")
     p.set_defaults(fn=cmd_scan)
 

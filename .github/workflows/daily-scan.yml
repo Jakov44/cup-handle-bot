@@ -1,0 +1,70 @@
+name: Daily scan
+
+# After the US close: 22:30 UTC, Monday to Friday.
+# The close is 21:00 UTC in winter and 20:00 UTC in summer, so this covers both.
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"
+  workflow_dispatch:        # "Run workflow" button for a manual run
+
+permissions:
+  contents: write           # to commit the scan results
+
+concurrency:
+  group: daily-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Tests
+        run: python -m pytest -q
+
+      # The price cache (~250 MB) is not in git. Restore the newest copy,
+      # then save a new one under today's key at the end of the job.
+      - name: Restore price cache
+        uses: actions/cache/restore@v4
+        with:
+          path: data/prices
+          key: prices-${{ github.run_id }}
+          restore-keys: prices-
+
+      - name: Refresh universe on Mondays
+        run: |
+          if [ "$(date -u +%u)" = "1" ] || [ ! -f data/universe.csv ]; then
+            python -m cuphandle universe
+          fi
+
+      - name: Scan
+        run: python -m cuphandle scan | tee scan.log
+
+      - name: Save price cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/prices
+          key: prices-${{ github.run_id }}
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add output data/universe.csv
+          if [ -f data/fundamentals.json ]; then git add data/fundamentals.json; fi
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "Scan $(python -c "import json;print(json.load(open('output/latest.json'))['asof'])")"
+            git push
+          fi

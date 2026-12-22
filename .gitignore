@@ -7,6 +7,5 @@ __pycache__/
 data/prices/
 # local spec documents
 *.pdf
-# generated review pages and scan output
+# generated review pages (scan output in output/ is committed)
 review/
-output/
