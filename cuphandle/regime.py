@@ -10,21 +10,29 @@ from .indicators import sma
 RISK_ON, CAUTION, RISK_OFF = "risk-on", "caution", "risk-off"
 
 
-def regime(spy: pd.DataFrame, p: ScanParams = SCAN) -> dict:
-    """Regime on the last bar of `spy`. Applies to orders for the next session."""
+def regime_series(spy: pd.DataFrame, p: ScanParams = SCAN) -> pd.DataFrame:
+    """Regime on every bar of `spy` (NaN-free rows only). Each row applies to the next session."""
     c = spy["Close"].to_numpy(float)
-    fast, slow = sma(c, p.regime_fast)[-1], sma(c, p.regime_slow)[-1]
-    close = c[-1]
-    if np.isnan(slow):
+    fast, slow = sma(c, p.regime_fast), sma(c, p.regime_slow)
+    state = np.where(c < slow, RISK_OFF,
+                     np.where((c > fast) & (fast > slow), RISK_ON, CAUTION))
+    df = pd.DataFrame({"state": state, "close": c, "sma50": fast, "sma200": slow}, index=spy.index)
+    return df[~np.isnan(slow)]
+
+
+def regime(spy: pd.DataFrame, p: ScanParams = SCAN) -> dict:
+    """Regime on the last bar of `spy`. Applies to orders for the next session.
+
+    risk-off: close below the 200 DMA; risk-on: close above both and 50 > 200;
+    caution: everything else (between the averages, or 50 DMA still below 200 DMA).
+    """
+    rs = regime_series(spy.iloc[-(p.regime_slow + 5):], p)
+    if rs.empty or rs.index[-1] != spy.index[-1]:
         raise ValueError("not enough SPY history for the regime filter")
-    if close < slow:
-        state = RISK_OFF
-    elif close > fast and fast > slow:
-        state = RISK_ON
-    else:
-        state = CAUTION      # between the averages, or 50 DMA still below 200 DMA
-    return {"state": state, "date": str(spy.index[-1].date()), "close": float(close),
-            "sma50": float(fast), "sma200": float(slow)}
+    last = rs.iloc[-1]
+    return {"state": str(last["state"]), "date": str(rs.index[-1].date()),
+            "close": float(last["close"]), "sma50": float(last["sma50"]),
+            "sma200": float(last["sma200"])}
 
 
 def breadth(closes: dict[str, np.ndarray], n: int = 50) -> float | None:

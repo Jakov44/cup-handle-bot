@@ -97,3 +97,35 @@ class RiskParams:
 
 SCAN = ScanParams()
 RISK = RiskParams()
+
+
+@dataclass(frozen=True)
+class SimParams:
+    # --- Section 10: execution model ---
+    slippage: float = 0.0015            # 0.15% against us on market fills (0.1-0.2% in the spec)
+    commission_per_share: float = 0.005  # IBKR fixed pricing
+    commission_min: float = 1.0
+    commission_max_frac: float = 0.01   # at most 1% of trade value
+    # --- Section 6: exits ---
+    t1_fraction: float = 0.5            # sell 50% at T1
+    t1_enabled: bool = True
+    trail_after_r: float = 2.0          # trailing only once the trade made +2R
+    trail_atr: float = 3.0              # highest close since entry - 3 x ATR(14)
+    trail_atr_risk_off: float = 2.0     # tightened to 2 x ATR in risk-off
+    time_stop_enabled: bool = True
+    time_stop_bars: int = 20            # after 20 trading days ...
+    time_stop_r: float = 0.5            # ... without reaching +0.5R: exit next open
+    earnings_reduce: bool = True        # halve at the close of the day before earnings
+    # --- Section 8: portfolio limits ---
+    max_total_risk: float = 0.03        # sum of (entry - stop) x shares, as % of equity
+    max_sector_positions: int = 2
+    max_sector_frac: float = 0.30
+    daily_loss_block: float = 0.02      # day loss > 2%: no new entries next day
+    weekly_loss_block: float = 0.03     # week loss > 3%: no new entries until next week
+    drawdown_reduce: float = 0.08       # drawdown >= 8%: risk per trade drops to 0.25%
+    drawdown_halt: float = 0.12         # drawdown >= 12%: no new entries, manual review
+    reduced_risk: float = 0.0025
+    max_consecutive_stops: int = 6      # 6 losing stops in a row: pause, manual review
+
+
+SIM = SimParams()

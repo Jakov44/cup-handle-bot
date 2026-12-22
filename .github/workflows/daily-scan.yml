@@ -46,8 +46,9 @@ jobs:
             python -m cuphandle universe
           fi
 
-      - name: Scan
-        run: python -m cuphandle scan | tee scan.log
+      # update prices, scan, then one simulated trading day (output/portfolio.json)
+      - name: Scan and simulate
+        run: python -m cuphandle daily
 
       - name: Save price cache
         if: always()
@@ -65,6 +66,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "nothing to commit"
           else
-            git commit -m "Scan $(python -c "import json;print(json.load(open('output/latest.json'))['asof'])")"
+            git commit -m "Day $(python -c "import json;print(json.load(open('output/latest.json'))['asof'])")"
             git push
           fi

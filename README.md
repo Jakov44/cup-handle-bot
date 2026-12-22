@@ -5,7 +5,7 @@ following "Cup & Handle bot - Specifikacija v1 (daily, IBKR)". This repo is
 the simulation version: Yahoo Finance data, simulated fills, run by
 GitHub Actions once a day after the US close.
 
-## Status: phase F2 (scanner, no trading)
+## Status: simulation running (phase F2/F3 on Yahoo data)
 
 | Piece | File | Spec section |
 |---|---|---|
@@ -19,6 +19,9 @@ GitHub Actions once a day after the US close.
 | Yahoo download + parquet cache | `cuphandle/data.py` | 10 |
 | Universe (S&P 500 + 400 + 600, with GICS sector) | `cuphandle/universe.py` | 3 |
 | Chart of a detection; F0 review page | `cuphandle/charts.py`, `cuphandle/review.py` | F0 |
+| Simulated portfolio: fills, stops, T1, trailing, time stop, limits | `cuphandle/portfolio.py` | 5-8, 10 |
+| Live daily step and historical replay | `cuphandle/runner.py` | 10, 11 |
+| Performance report | `cuphandle/stats.py` | 10 |
 | Daily run on GitHub Actions (22:30 UTC, Mon-Fri) | `.github/workflows/daily-scan.yml` | 11 |
 
 Each scan writes `output/scan_<date>.json` and `output/latest.json`: the
@@ -27,9 +30,16 @@ data check, the regime, every breakout signal with each filter's verdict
 `skip: ...`), and a watchlist of cups whose handle is still forming.
 An unknown market cap or earnings date blocks the trade.
 
-Not built yet: simulated portfolio, fills and exits (5, 6), portfolio-level
-limits that need open positions (sector, total risk, drawdown, losing
-streaks: 8), dashboard.
+The simulated account ($30,000) lives in `output/portfolio.json`: cash,
+open positions, tomorrow's orders, closed trades, the equity curve and an
+event log. Each evening the job fills yesterday's orders at today's open,
+runs the exits, and places new orders within the portfolio limits. If a run
+is missed, the next one replays the missed days for exits (no new orders).
+
+A drawdown of 12% or 6 losing trades in a row halts new entries until
+someone reviews the system and runs `python -m cuphandle unhalt`.
+
+Not built yet: dashboard, alerts.
 
 ## Usage
 
@@ -41,6 +51,9 @@ python -m cuphandle review --sample 100      # 100 random historical breakouts -
 python -m cuphandle scan                     # today's signals + forming handles -> output/
 python -m cuphandle scan --asof 2023-02-17   # scan as of a past date
 python -m cuphandle scan --set u_min_frac=0  # override any detector parameter
+python -m cuphandle daily                    # update + scan + one simulated day
+python -m cuphandle replay --start 2012-01-01  # history through the same engine -> output/replay/
+python -m cuphandle unhalt                   # clear a halt after a manual review
 python -m pytest                             # tests on synthetic patterns
 ```
 
@@ -74,6 +87,20 @@ The universe is today's S&P 1500 list, so historical scans include only
 companies that survived. That's fine for checking pattern shapes (F0) but
 biases any performance numbers. The F1 backtest needs a point-in-time data
 vendor (spec section 10).
+
+## Simulation model
+
+- Entry: next day's open plus 0.15% slippage, never above the limit (pivot x 1.05);
+  an open above the limit skips the trade.
+- Shares and the initial stop are computed at the fill price.
+- Stop: a gap below the stop fills at the open; otherwise at the stop, minus slippage.
+  If the stop and T1 are both inside one day's range, the stop is assumed to come first.
+- T1 sells half; trailing starts once the highest close reaches +2R.
+- Commissions: IBKR fixed pricing ($0.005 per share, $1 minimum, 1% maximum).
+- Open risk for the 3% limit = sum of max(0, entry - stop) x shares.
+- The replay treats market cap and earnings as passed (past values are unknown)
+  and clears halts at once, so it keeps trading. With today's index lists it
+  has survivorship bias: it checks the engine, it is not the F1 backtest.
 
 Other simplifications:
 

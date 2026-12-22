@@ -27,6 +27,66 @@ def trading_days_until(start: date, end: date) -> int:
     return int(np.busday_count(start + timedelta(days=1), end + timedelta(days=1)))
 
 
+
+def evaluate_signal(ticker: str, bars: Bars, s, rs: float | None, regime_state: str, fund: dict,
+                    day: date, sector: str | None, equity: float, risk_frac: float,
+                    breadth_ok: bool | None = None, sp: ScanParams = SCAN, rp: RiskParams = RISK,
+                    unknown_ok: bool = False) -> dict:
+    """Every filter's verdict for one breakout signal, plus stop, target and indicative size.
+
+    `unknown_ok` treats an unknown market cap or earnings date as a pass. Only the
+    historical replay uses it, because those values are not known for past dates.
+    """
+    checks = {"regime": regime_state != RISK_OFF, "rs": (rs or 0) >= sp.rs_min}
+    mc = fund.get("market_cap")
+    checks["market_cap"] = None if mc is None else mc >= sp.min_market_cap
+    ne = fund.get("next_earnings")
+    days = trading_days_until(day, date.fromisoformat(ne)) if ne else None
+    checks["earnings"] = None if days is None else days > sp.earnings_block_days
+    if sp.breadth_gate:
+        checks["breadth"] = breadth_ok
+    # unknown (None) blocks the trade: the conservative choice
+    passed = all(v is True or (v is None and unknown_ok) for v in checks.values())
+
+    entry = s.close            # estimate; the real fill is the next open (<= limit)
+    stop = initial_stop(entry, s.pattern.handle_low, s.atr14, rp)
+    adv = float(bars.volume[max(0, s.t - rp.adv_bars + 1):s.t + 1].mean())
+    size = position_size(equity, risk_frac, entry, stop, adv, rp)
+    return {
+        "ticker": ticker, "sector": sector, **s.to_dict(bars),
+        "rs": rs, "market_cap": mc, "next_earnings": ne,
+        "earnings_in_days": days, "checks": checks, "passed": passed,
+        "entry_estimate": entry, "stop": stop, "stop_dist": (entry - stop) / entry,
+        "target_t1": s.pattern.pivot + 0.61 * s.pattern.cup_height,
+        "handle_low": s.pattern.handle_low, "adv20": adv,
+        # close already above the D+1 limit: fills only if it opens lower (spec 5)
+        "extended": s.close > s.limit_price,
+        "size": size,
+    }
+
+
+def label_signals(signals: list[dict], rp: RiskParams = RISK) -> None:
+    """Rank (spec section 5: highest RS, tightest handle, biggest volume surge) and label.
+
+    The labels ignore open positions; the simulator applies the portfolio limits.
+    """
+    signals.sort(key=lambda x: (not x["passed"], -(x["rs"] or 0),
+                                x["pattern"]["handle_depth"], -x["volume_ratio"]))
+    slots = rp.max_new_per_day
+    for x in signals:
+        if x["passed"] and x["size"]["shares"] > 0 and slots > 0:
+            x["action"] = "buy"
+            slots -= 1
+        elif x["passed"] and x["size"]["shares"] == 0:
+            x["action"] = "skip: size rounds to 0"
+        elif x["passed"]:
+            x["action"] = "skip: daily entry limit"
+        else:
+            failed = [k for k, v in x["checks"].items() if v is not True]
+            x["action"] = "blocked: " + ", ".join(
+                k + (" unknown" if x["checks"][k] is None else "") for k in failed)
+
+
 def run_scan(data: dict[str, pd.DataFrame], sectors: dict[str, str] | None = None,
              asof: str | None = None, fundamentals: FundamentalsFn | None = None,
              equity: float | None = None, dp: DetectorParams = DETECTOR,
@@ -91,55 +151,10 @@ def run_scan(data: dict[str, pd.DataFrame], sectors: dict[str, str] | None = Non
         fund = fundamentals([t for t, _, _ in raw])
 
     for t, bars, s in raw:
-        f = fund.get(t, {})
-        checks = {}
-        checks["regime"] = state != RISK_OFF
-        checks["rs"] = rs.get(t, 0) >= sp.rs_min
-        mc = f.get("market_cap")
-        checks["market_cap"] = None if mc is None else mc >= sp.min_market_cap
-        ne = f.get("next_earnings")
-        if ne:
-            days = trading_days_until(day.date(), date.fromisoformat(ne))
-            checks["earnings"] = days > sp.earnings_block_days
-        else:
-            days = None
-            checks["earnings"] = None
-        if sp.breadth_gate:
-            checks["breadth"] = breadth_ok
-        # unknown (None) blocks the trade: the conservative choice
-        passed = all(v is True for v in checks.values())
-
-        entry = s.close            # estimate; the real fill is the next open (<= limit)
-        stop = initial_stop(entry, s.pattern.handle_low, s.atr14, rp)
-        adv = float(bars.volume[-rp.adv_bars:].mean())
-        size = position_size(equity, risk_frac, entry, stop, adv, rp)
-        out["signals"].append({
-            "ticker": t, "sector": sectors.get(t), **s.to_dict(bars),
-            "rs": rs.get(t), "market_cap": mc, "next_earnings": ne,
-            "earnings_in_days": days, "checks": checks, "passed": passed,
-            "entry_estimate": entry, "stop": stop, "stop_dist": (entry - stop) / entry,
-            "target_t1": s.pattern.pivot + 0.61 * s.pattern.cup_height,
-            # close already above the D+1 limit: fills only if it opens lower (spec 5)
-            "extended": s.close > s.limit_price,
-            "size": size,
-        })
-
-    # ranking (spec section 5): highest RS, then tightest handle, then biggest volume surge
-    out["signals"].sort(key=lambda x: (not x["passed"], -(x["rs"] or 0),
-                                       x["pattern"]["handle_depth"], -x["volume_ratio"]))
-    slots = rp.max_new_per_day
-    for x in out["signals"]:
-        if x["passed"] and x["size"]["shares"] > 0 and slots > 0:
-            x["action"] = "buy"
-            slots -= 1
-        elif x["passed"] and x["size"]["shares"] == 0:
-            x["action"] = "skip: size rounds to 0"
-        elif x["passed"]:
-            x["action"] = "skip: daily entry limit"
-        else:
-            failed = [k for k, v in x["checks"].items() if v is not True]
-            x["action"] = "blocked: " + ", ".join(
-                k + (" unknown" if x["checks"][k] is None else "") for k in failed)
+        out["signals"].append(evaluate_signal(
+            t, bars, s, rs.get(t), state, fund.get(t, {}), day.date(), sectors.get(t),
+            equity, risk_frac, breadth_ok, sp, rp))
+    label_signals(out["signals"], rp)
     out["watchlist"].sort(key=lambda w: w["to_pivot"])
     out["risk_per_trade"] = 0.0 if state == RISK_OFF else risk_frac
     if historical:

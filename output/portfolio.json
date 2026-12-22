@@ -1,0 +1,25 @@
+{
+ "start_capital": 30000.0,
+ "cash": 30000.0,
+ "positions": [],
+ "orders": [],
+ "trades": [],
+ "equity_curve": [
+  {
+   "date": "2026-12-21",
+   "equity": 30000.0,
+   "cash": 30000.0,
+   "exposure": 0,
+   "open_risk": 0,
+   "positions": 0,
+   "regime": "risk-off"
+  }
+ ],
+ "events": [],
+ "peak_equity": 30000.0,
+ "consecutive_losses": 0,
+ "halted": null,
+ "no_entries_week": null,
+ "last_date": "2026-12-21",
+ "last_regime": "risk-off"
+}

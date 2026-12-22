@@ -4,6 +4,9 @@
   python -m cuphandle update              download / update daily prices
   python -m cuphandle review --sample 100 find historical breakouts, chart a random sample
   python -m cuphandle scan                today's breakout signals and forming handles
+  python -m cuphandle daily               update + scan + one simulated trading day
+  python -m cuphandle replay --start ...  historical simulation with the same engine
+  python -m cuphandle unhalt              clear a drawdown / losing-streak halt after review
 """
 from __future__ import annotations
 
@@ -100,9 +103,19 @@ def cmd_review(args):
 
 
 def cmd_scan(args):
+    scan, _ = _scan(args)
+    print(_summary(scan))
+
+
+def _summary(scan):
+    from .scanner import summary
+    return summary(scan)
+
+
+def _scan(args):
     from . import fundamentals
     from .config import SCAN
-    from .scanner import run_scan, summary
+    from .scanner import run_scan
 
     universe = load_universe() if (not args.tickers or Path("data/universe.csv").exists()) else None
     sectors = dict(zip(universe["ticker"], universe["sector"])) if universe is not None else {}
@@ -126,7 +139,54 @@ def cmd_scan(args):
     (out_dir / f"scan_{scan['asof']}.json").write_text(text)
     if not args.asof:
         (out_dir / "latest.json").write_text(text)
-    print(summary(scan))
+    return scan, data
+
+
+def cmd_daily(args):
+    from . import fundamentals
+    from .runner import run_daily
+    from .stats import format_report, report
+
+    args.asof = None
+    scan, data = _scan(args)
+    print(_summary(scan))
+    state = run_daily(data, scan, None if args.no_fundamentals else fundamentals.get)
+    today = [e for e in state.events if e["date"] == scan["asof"]]
+    print(f"\nSimulation {scan['asof']}: equity {state.equity_curve[-1]['equity']:,.2f}, "
+          f"cash {state.cash:,.2f}, {len(state.positions)} positions, {len(state.orders)} orders")
+    for e in today:
+        print(f"  {e['kind']:9s} {e['ticker'] or '':6s} {e['text']}")
+    if state.halted:
+        print(f"  HALTED: {state.halted}")
+    print(format_report(report(state.to_dict(), data["SPY"]["Close"])))
+
+
+def cmd_replay(args):
+    from .runner import replay, save_state
+    from .stats import format_report, report
+
+    universe = load_universe()
+    sectors = dict(zip(universe["ticker"], universe["sector"]))
+    tickers = _tickers(args) + ["SPY"]
+    data = _load(tickers, update=False)
+    state = replay(data, sectors, args.start, args.end, dp=_params(args))
+    out = Path(args.out)
+    save_state(state, out / "portfolio.json")
+    rep = report(state.to_dict(), data["SPY"]["Close"])
+    (out / "report.json").write_text(json.dumps(rep, indent=1))
+    print(format_report(rep))
+
+
+def cmd_unhalt(args):
+    from .runner import load_state, save_state
+    state = load_state()
+    if state is None or not state.halted:
+        print("not halted")
+        return
+    from .portfolio import Simulator
+    print(f"clearing: {state.halted}")
+    Simulator(state).resume(state.equity_curve[-1]["equity"] if state.equity_curve else state.cash)
+    save_state(state)
 
 
 def main():
@@ -155,6 +215,18 @@ def main():
     p.add_argument("--no-fundamentals", action="store_true", help="skip market cap / earnings lookups")
     p.add_argument("--no-update", action="store_true")
     p.set_defaults(fn=cmd_scan)
+
+    p = sub.add_parser("daily"); common(p)
+    p.add_argument("--out", default="output")
+    p.add_argument("--no-update", action="store_true")
+    p.add_argument("--no-fundamentals", action="store_true")
+    p.set_defaults(fn=cmd_daily)
+    p = sub.add_parser("replay"); common(p)
+    p.add_argument("--start", required=True)
+    p.add_argument("--end")
+    p.add_argument("--out", default="output/replay")
+    p.set_defaults(fn=cmd_replay)
+    sub.add_parser("unhalt").set_defaults(fn=cmd_unhalt)
 
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
