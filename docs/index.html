@@ -658,6 +658,11 @@ function renderScan(s, accountId) {
   $("scanSub").textContent = `SPY ${num(r.close)}, 50-day ${num(r.sma50)}, 200-day ${num(r.sma200)} · ` +
     (s.breadth != null ? `${pct(s.breadth, 0, false)} of stocks above their 50-day average · ` : "") +
     `${s.data_check.with_today} of ${s.data_check.tickers} stocks have the day's prices`;
+  const rebuilt = s.data_check.rebuilt_from_hourly || [];
+  if (rebuilt.length) {
+    const days = [...new Set(rebuilt.map(r => r[1]))].sort().join(", ");
+    $("scanSub").textContent += ` · Yahoo's daily data skipped ${days}: ${rebuilt.length} stocks rebuilt from hourly prices (volume understated, so breakouts may be missed)`;
+  }
   const sig = $("signals");
   sig.replaceChildren();
   if (!s.signals.length) sig.appendChild(empty("No breakouts today."));
