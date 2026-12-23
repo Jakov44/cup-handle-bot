@@ -2,9 +2,14 @@ name: Daily scan
 
 # After the US close: 22:30 UTC, Monday to Friday.
 # The close is 21:00 UTC in winter and 20:00 UTC in summer, so this covers both.
+# GitHub can start scheduled runs hours late, and Yahoo can be late with a day's
+# prices, so a backup run follows at 04:13 UTC. A run whose session is already
+# simulated changes nothing; a run without the session's prices fails (and
+# GitHub reports it) without simulating anything.
 on:
   schedule:
     - cron: "30 22 * * 1-5"
+    - cron: "13 4 * * 2-6"
   workflow_dispatch:        # "Run workflow" button for a manual run
 
 permissions:

@@ -15,6 +15,7 @@ import argparse
 import json
 import logging
 import random
+import sys
 from pathlib import Path
 
 from dataclasses import fields, replace
@@ -126,6 +127,9 @@ def _scan(args):
     data = _load(tickers, update=not args.no_update)
     scan = run_scan(data, sectors, asof=args.asof, dp=_params(args),
                     fundamentals=None if args.no_fundamentals else fundamentals.get)
+    from . import data as datamod
+    scan["data_check"]["rebuilt_from_hourly"] = [list(r) for r in datamod.REPAIRS]
+    args._sectors = sectors
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -148,10 +152,32 @@ def cmd_daily(args):
     from .runner import run_daily
     from .stats import format_report, report
 
+    from .calendar import last_complete_session
+    from .scanner import run_scan
+
     args.asof = None
     scan, data = _scan(args)
     print(_summary(scan))
-    state = run_daily(data, scan, None if args.no_fundamentals else fundamentals.get)
+    rebuilt = scan["data_check"].get("rebuilt_from_hourly") or []
+    if rebuilt:
+        days = sorted({d for _, d in rebuilt})
+        print(f"Note: {len(rebuilt)} daily bars were missing at Yahoo and were rebuilt from hourly "
+              f"data ({', '.join(days)}). Volume on those days is understated.")
+    expected = str(last_complete_session())
+    if scan["asof"] != expected and not args.no_update:
+        # Yahoo has no prices yet for the last finished session: simulate nothing
+        # and fail the run, so GitHub reports it and the backup run tries again
+        print(f"ERROR: no prices for the {expected} session yet (latest is {scan['asof']}); "
+              "nothing simulated.")
+        sys.exit(1)
+
+    def scan_fn(day):
+        s = run_scan(data, args._sectors, asof=str(day), dp=_params(args),
+                     fundamentals=None if args.no_fundamentals else fundamentals.get)
+        print(f"caught up {day}: {len(s['signals'])} signals")
+        return s
+
+    state = run_daily(data, scan, None if args.no_fundamentals else fundamentals.get, scan_fn=scan_fn)
     today = [e for e in state.events if e["date"] == scan["asof"]]
     print(f"\nSimulation {scan['asof']}: equity {state.equity_curve[-1]['equity']:,.2f}, "
           f"cash {state.cash:,.2f}, {len(state.positions)} positions, {len(state.orders)} orders")

@@ -51,6 +51,15 @@ event log. Each evening the job fills yesterday's orders at today's open,
 runs the exits, and places new orders within the portfolio limits. If a run
 is missed, the next one replays the missed days for exits (no new orders).
 
+Data checks against the NYSE calendar (`cuphandle/calendar.py`): the bar of a
+session that is still open is dropped, and a finished session missing from
+Yahoo's daily data is rebuilt from its hourly bars (Yahoo skipped Dec 22, 2026
+for every stock). Rebuilt bars have close-to-official prices but understated
+volume, so a breakout on such a day may be missed. If the last finished
+session has no prices at all, the run fails without simulating anything, and
+the backup run at 04:13 UTC tries again. Missed sessions are replayed in
+order, each with its own scan.
+
 A drawdown of 12% or 6 losing trades in a row halts new entries until
 someone reviews the system and runs `python -m cuphandle unhalt`.
 
@@ -120,8 +129,8 @@ vendor (spec section 10).
 
 Other simplifications:
 
-- "Trading days" until earnings counts weekdays and ignores US holidays,
-  which errs toward blocking.
+- "Trading days" until earnings are NYSE sessions (weekdays beyond the
+  calendar's one-year range).
 - The entry price in the scan is the signal day's close, as an estimate.
   The real fill is the next day's open, up to the limit (pivot x 1.05).
   A signal whose close is already above the limit is marked `extended`.

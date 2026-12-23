@@ -57,19 +57,23 @@ def save_state(state: State, path: Path = STATE_FILE) -> None:
 
 
 def run_daily(data: dict[str, pd.DataFrame], scan: dict, earnings_fn=None,
-              path: Path = STATE_FILE) -> State:
-    """One live simulation step for the scan date, catching up on missed days first."""
+              path: Path = STATE_FILE, scan_fn=None) -> State:
+    """One live simulation step for the scan date, catching up on missed sessions first.
+
+    A missed session (the job did not run, or Yahoo had no prices yet) is replayed
+    in order: with `scan_fn(day)` it gets its own scan and orders, as if the job had
+    run that evening; without it, only stops and exits are applied.
+    """
     state = load_state(path) or State.new(RISK.capital)
     sim = Simulator(state)
     prices = Prices(data)
     today = date.fromisoformat(scan["asof"])
-    spy_days = [ts.date() for ts in data[SCAN.regime_ticker].index]
+    spy_days = {ts.date() for ts in data[SCAN.regime_ticker].index}
     last = date.fromisoformat(state.last_date) if state.last_date else None
-    missed = [d for d in spy_days if last is not None and last < d < today]
+    missed = sorted(d for d in spy_days if last is not None and last < d < today)
     for d in missed:
-        # a run that did not happen: still apply stops and exits, but place no orders
-        log.warning("catching up missed day %s (exits only)", d)
-        sim.step(d, prices, None)
+        log.warning("catching up missed session %s", d)
+        sim.step(d, prices, scan_fn(d) if scan_fn else None)
     held = [p.ticker for p in state.positions]
     earnings = {}
     if held and earnings_fn is not None:

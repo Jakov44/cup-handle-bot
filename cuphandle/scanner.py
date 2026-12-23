@@ -10,9 +10,9 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Callable
 
-import numpy as np
 import pandas as pd
 
+from .calendar import sessions_until
 from .config import RISK, SCAN, RiskParams, ScanParams
 from .detector import DETECTOR, Analyzer, Bars, DetectorParams
 from .filters import passes_liquidity
@@ -23,8 +23,8 @@ FundamentalsFn = Callable[[list[str]], dict[str, dict]]
 
 
 def trading_days_until(start: date, end: date) -> int:
-    """Weekdays after `start` up to and including `end` (US holidays ignored)."""
-    return int(np.busday_count(start + timedelta(days=1), end + timedelta(days=1)))
+    """NYSE sessions after `start` up to and including `end`."""
+    return sessions_until(start, end)
 
 
 

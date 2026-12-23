@@ -54,8 +54,9 @@ def test_position_size_examples_from_spec():
 
 def test_trading_days_until():
     from datetime import date
-    # Fri 2026-12-18 -> Fri 2027-01-01 is 10 weekdays later
-    assert trading_days_until(date(2026, 12, 18), date(2027, 1, 1)) == 10
+    # Fri 2026-12-18 -> Fri 2027-01-01: 10 weekdays, but Christmas and New Year's Day
+    # are NYSE holidays, so 8 sessions
+    assert trading_days_until(date(2026, 12, 18), date(2027, 1, 1)) == 8
 
 
 def _universe():
