@@ -22,6 +22,15 @@
    "open_risk": 0,
    "positions": 0,
    "regime": "risk-off"
+  },
+  {
+   "date": "2026-12-23",
+   "equity": 30000.0,
+   "cash": 30000.0,
+   "exposure": 0,
+   "open_risk": 0,
+   "positions": 0,
+   "regime": "caution"
   }
  ],
  "events": [],
@@ -29,6 +38,6 @@
  "consecutive_losses": 0,
  "halted": null,
  "no_entries_week": null,
- "last_date": "2026-12-22",
- "last_regime": "risk-off"
+ "last_date": "2026-12-23",
+ "last_regime": "caution"
 }
