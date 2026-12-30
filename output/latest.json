@@ -1,5 +1,5 @@
 {
- "asof": "2026-12-28",
+ "asof": "2026-12-29",
  "data_check": {
   "tickers": 1502,
   "with_today": 1491,
@@ -9,26 +9,26 @@
  },
  "regime": {
   "state": "risk-on",
-  "date": "2026-12-28",
-  "close": 738.5800170898438,
-  "sma50": 735.8335217285156,
-  "sma200": 733.2488232421875
+  "date": "2026-12-29",
+  "close": 736.27001953125,
+  "sma50": 735.3435290527344,
+  "sma200": 733.6550653076172
  },
- "breadth": 0.42857142857142855,
+ "breadth": 0.4138162307176392,
  "signals": [],
  "watchlist": [
   {
    "ticker": "GXO",
    "sector": "Industrials",
-   "close": 58.880001068115234,
+   "close": 58.59000015258789,
    "pivot": 60.84000015258789,
-   "to_pivot": 0.03328802732536018,
-   "rs": 53.23450134770889,
+   "to_pivot": 0.03840245765728367,
+   "rs": 54.3800539083558,
    "pattern": {
     "left_rim": 1191,
     "bottom": 1299,
     "right_rim": 1349,
-    "handle_end": 1364,
+    "handle_end": 1365,
     "left_rim_price": 60.209999084472656,
     "bottom_price": 44.16999816894531,
     "pivot": 60.84000015258789,
@@ -36,29 +36,29 @@
     "cup_depth": 0.26640094933440783,
     "handle_depth": 0.1198224999546989,
     "cup_bars": 158,
-    "handle_bars": 16,
+    "handle_bars": 17,
     "prior_rise": 0.302964732252164,
     "u_frac": 0.2830188679245283,
     "bottom_pos": 0.6835443037974683,
-    "handle_vol_ratio": 0.7942972149956241,
+    "handle_vol_ratio": 0.7971230701645223,
     "left_rim_date": "2026-04-21",
     "bottom_date": "2026-09-24",
     "right_rim_date": "2026-12-04",
-    "handle_end_date": "2026-12-28"
+    "handle_end_date": "2026-12-29"
    }
   },
   {
    "ticker": "ARLO",
    "sector": "Information Technology",
-   "close": 14.640000343322754,
+   "close": 14.670000076293945,
    "pivot": 15.600000381469727,
-   "to_pivot": 0.06557377155969979,
-   "rs": 47.16981132075472,
+   "to_pivot": 0.06339470349960119,
+   "rs": 46.36118598382749,
    "pattern": {
     "left_rim": 2012,
     "bottom": 2059,
     "right_rim": 2106,
-    "handle_end": 2110,
+    "handle_end": 2111,
     "left_rim_price": 16.610000610351562,
     "bottom_price": 11.819999694824219,
     "pivot": 15.600000381469727,
@@ -66,29 +66,29 @@
     "cup_depth": 0.2883805382007123,
     "handle_depth": 0.08076924346607786,
     "cup_bars": 94,
-    "handle_bars": 5,
+    "handle_bars": 6,
     "prior_rise": 0.4790740238128155,
     "u_frac": 0.3368421052631579,
     "bottom_pos": 0.5,
-    "handle_vol_ratio": 0.4484092213169936,
+    "handle_vol_ratio": 0.4372714705175894,
     "left_rim_date": "2026-08-07",
     "bottom_date": "2026-10-14",
     "right_rim_date": "2026-12-21",
-    "handle_end_date": "2026-12-28"
+    "handle_end_date": "2026-12-29"
    }
   },
   {
    "ticker": "BMRN",
    "sector": "Health Care",
-   "close": 63.599998474121094,
+   "close": 64.22000122070312,
    "pivot": 69.75,
-   "to_pivot": 0.09669813951931694,
-   "rs": 48.78706199460917,
+   "to_pivot": 0.08611022538433288,
+   "rs": 51.61725067385444,
    "pattern": {
     "left_rim": 3931,
     "bottom": 3974,
     "right_rim": 4017,
-    "handle_end": 4026,
+    "handle_end": 4027,
     "left_rim_price": 70.9800033569336,
     "bottom_price": 54.380001068115234,
     "pivot": 69.75,
@@ -96,15 +96,15 @@
     "cup_depth": 0.2338687165925135,
     "handle_depth": 0.10078851296482975,
     "cup_bars": 86,
-    "handle_bars": 10,
+    "handle_bars": 11,
     "prior_rise": 0.42903172888199803,
     "u_frac": 0.3333333333333333,
     "bottom_pos": 0.5,
-    "handle_vol_ratio": 0.7894325287045669,
+    "handle_vol_ratio": 0.7712696849625343,
     "left_rim_date": "2026-08-12",
     "bottom_date": "2026-10-13",
     "right_rim_date": "2026-12-14",
-    "handle_end_date": "2026-12-28"
+    "handle_end_date": "2026-12-29"
    }
   }
  ],
